@@ -1,0 +1,63 @@
+name: Swipterm iOS 15 IPA
+
+on:
+  push:
+    branches: [ios15-ipa]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swipterm-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    if: github.repository == 'HGFdel-dav/Swipterm' && !github.event.deleted
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      GOFLAGS: -mod=readonly
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Check tools and source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          command -v xcbeautify
+          go version
+          echo "BUILD_NUMBER=$((73 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Build only the sideload IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XCODEBUILD_FLAGS="-disableAutomaticPackageResolution MARKETING_VERSION=0.2.1 CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+          make ipa
+          git diff --exit-code -- Swipterm.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+      - name: Check the packaged app before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/verify_ios15.py build/Swipterm.ipa "$BUILD_NUMBER"
+          cd build
+          shasum -a 256 Swipterm.ipa | tee SHA256SUMS
+      - name: Save IPA and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Swipterm-ios15-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            build/Swipterm.ipa
+            build/SHA256SUMS
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error

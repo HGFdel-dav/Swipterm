@@ -19,6 +19,9 @@
             #if targetEnvironment(simulator)
                 return nil
             #else
+                // Both Darwin backends need runtime support unavailable on iOS 15.
+                // Skip even the runner self-test; Linux does not use either backend.
+                guard #available(iOS 16, *) else { return nil }
                 var applicationSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
                 var systems = applicationSupport
                 if UnsandboxedPlatform.isActive {

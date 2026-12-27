@@ -245,8 +245,10 @@
 
         func listener(_: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
             let service = NSXPCInterface(with: DarwinWorkerService.self)
+            // Query the native dictionary type instead of linking Swift's XPC
+            // overlay into the app at launch. iOS 15 does not ship that library.
             service.setXPCType(
-                XPC_TYPE_DICTIONARY,
+                xpc_get_type(xpc_dictionary_create(nil, nil, 0)),
                 for: #selector(DarwinWorkerService.run(message:)),
                 argumentIndex: 0,
                 ofReply: false
