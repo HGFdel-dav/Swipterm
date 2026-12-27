@@ -40,6 +40,15 @@ struct SettingsView: View {
                             ContainerCreationLabel(creation: creation)
                         }
                     }
+                    #if SIDELOAD && !JAILBREAK
+                        Section("BuildShare") {
+                            NavigationLink {
+                                BSSettingsView()
+                            } label: {
+                                Label("Ubuntu 环境检查", systemImage: "tray.full")
+                            }
+                        }
+                    #endif
                     Section("Statistics") {
                         NavigationLink("Power Usage") {
                             PowerUsageView()

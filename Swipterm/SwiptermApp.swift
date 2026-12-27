@@ -45,6 +45,9 @@ struct SwiptermApp: App {
             .environment(services.catalog)
             .environment(services.fonts)
             .environment(services.location)
+            #if SIDELOAD && !JAILBREAK
+                .environmentObject(services.buildShare)
+            #endif
             #if DEBUG || SIDELOAD
                 .environment(services.jit)
                 .environment(services.certificates)
@@ -135,6 +138,9 @@ private struct ContentView: View {
                     sessionManager.closeAll()
                 }
                 await services.bootstrap()
+                #if SIDELOAD && !JAILBREAK
+                    services.buildShare.startOnce()
+                #endif
                 #if DEBUG || SIDELOAD
                     if system.state == .setup {
                         await services.jit.willSetUp()

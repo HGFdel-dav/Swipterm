@@ -13,6 +13,10 @@ final class AppServices {
     let hostMounts: HostMountStore
     let system: ContainerSystem
     let host: AppHostIntegration
+    #if SIDELOAD && !JAILBREAK
+        // App-scoped: neither a second scene nor re-opening Settings starts a second receiver.
+        lazy var buildShare = BSController(system: system, containers: containers)
+    #endif
     private(set) var sessionManager: TerminalSessionManager!
     #if DEBUG || SIDELOAD
         let jit: JITController

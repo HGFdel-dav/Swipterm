@@ -78,6 +78,10 @@ final class ContainerSystem {
     private var pendingUsageFlush: Task<Void, Never>?
     private var isInBackground = false
     private var isSuspended = false
+    #if SIDELOAD && !JAILBREAK
+        // Linux may still report .running while iOS has paused the VM.
+        var buildShareReady: Bool { state == .running && !isSuspended && runtime?.linux != nil }
+    #endif
     private var suspendedAt: Date?
     #if canImport(UIKit)
         private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
